@@ -1,0 +1,71 @@
+{
+  "name": "workspace",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "WhatsApp Number Extractor and Bulk Group Creator",
+  "author": "Pradeep Parmar",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\" \"wait-on http://localhost:5173 && electron .\"",
+    "dev:server": "npm run dev --prefix artifacts/api-server",
+    "dev:client": "npm run dev --prefix artifacts/whatsapp-extractor",
+    "build": "node artifacts/api-server/build.mjs && node node_modules/vite/bin/vite.js build artifacts/whatsapp-extractor --config artifacts/whatsapp-extractor/vite.config.ts",
+    "package": "powershell -Command \"if (Test-Path dist-electron) { Remove-Item -Recurse -Force dist-electron }\" && npm run build && powershell -Command \"if (Test-Path pnpm-lock.yaml) { Rename-Item pnpm-lock.yaml pnpm-lock.yaml.bak }; if (Test-Path pnpm-workspace.yaml) { Rename-Item pnpm-workspace.yaml pnpm-workspace.yaml.bak }; try { npx electron-builder build --win --publish never } finally { if (Test-Path pnpm-lock.yaml.bak) { Rename-Item pnpm-lock.yaml.bak pnpm-lock.yaml }; if (Test-Path pnpm-workspace.yaml.bak) { Rename-Item pnpm-workspace.yaml.bak pnpm-workspace.yaml } }\"",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+  },
+  "main": "electron-main.js",
+  "workspaces": [
+    "artifacts/*",
+    "lib/*"
+  ],
+  "build": {
+    "appId": "com.whatsapp.extractor",
+    "productName": "WhatsApp Extractor",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron-main.js",
+      "artifacts/api-server/dist/**/*",
+      "artifacts/api-server/package.json",
+      "artifacts/whatsapp-extractor/dist/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "artifacts/whatsapp-extractor/dist/**/*",
+      "node_modules/puppeteer/.local-chromium/**/*",
+      "node_modules/puppeteer/**/*",
+      "node_modules/puppeteer-core/**/*",
+      "node_modules/@puppeteer/browsers/**/*"
+    ],
+    "npmRebuild": false
+  },
+  "private": true,
+  "dependencies": {
+    "whatsapp-web.js": "latest",
+    "puppeteer": "latest",
+    "puppeteer-core": "latest",
+    "express": "latest",
+    "cors": "latest",
+    "pino": "latest",
+    "pino-http": "latest",
+    "qrcode": "latest"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "electron": "^42.0.1",
+    "electron-builder": "^26.8.1",
+    "esbuild": "0.25.8",
+    "esbuild-plugin-pino": "latest",
+    "prettier": "^3.8.1",
+    "tailwindcss": "latest",
+    "typescript": "~5.9.2",
+    "vite": "latest",
+    "@tailwindcss/vite": "latest",
+    "wait-on": "^9.0.10"
+  }
+}

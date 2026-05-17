@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "WhatsApp Group Number Extractor"
+version = "1.0.0"
+id = "artifacts/whatsapp-extractor"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18393
+
+[services.development]
+run = "pnpm --filter @workspace/whatsapp-extractor run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/whatsapp-extractor", "run", "build" ]
+publicDir = "artifacts/whatsapp-extractor/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18393"
+BASE_PATH = "/"

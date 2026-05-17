@@ -1,0 +1,228 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: WhatsApp Group Number Extractor API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: whatsapp
+    description: WhatsApp operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /whatsapp/status:
+    get:
+      operationId: getWhatsAppStatus
+      tags: [whatsapp]
+      summary: Get WhatsApp connection status
+      description: Returns current WhatsApp Web connection status and QR code if pending
+      responses:
+        "200":
+          description: Connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppStatus"
+
+  /whatsapp/logout:
+    post:
+      operationId: logoutWhatsApp
+      tags: [whatsapp]
+      summary: Logout from WhatsApp
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /whatsapp/groups:
+    get:
+      operationId: getGroups
+      tags: [whatsapp]
+      summary: Get all WhatsApp groups
+      description: Returns a list of all WhatsApp groups the user is a member of
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupsResponse"
+        "401":
+          description: Not authenticated with WhatsApp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /whatsapp/groups/{groupId}/participants:
+    get:
+      operationId: getGroupParticipants
+      tags: [whatsapp]
+      summary: Get participants of a WhatsApp group
+      description: Returns all participants (phone numbers) in a specific group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of participants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParticipantsResponse"
+        "401":
+          description: Not authenticated with WhatsApp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    WhatsAppStatus:
+      type: object
+      properties:
+        state:
+          type: string
+          enum: [initializing, qr, authenticated, ready, disconnected]
+          description: Current connection state
+        qrCode:
+          type: string
+          nullable: true
+          description: Base64 encoded QR code image (only when state is qr)
+        phone:
+          type: string
+          nullable: true
+          description: Connected phone number (only when authenticated)
+      required:
+        - state
+
+    WhatsAppGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        participantCount:
+          type: integer
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - participantCount
+
+    GroupsResponse:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppGroup"
+        total:
+          type: integer
+      required:
+        - groups
+        - total
+
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          description: WhatsApp ID (phone@c.us)
+        phone:
+          type: string
+          description: Phone number with country code
+        name:
+          type: string
+          nullable: true
+          description: Contact name if available
+        isAdmin:
+          type: boolean
+      required:
+        - id
+        - phone
+        - isAdmin
+
+    ParticipantsResponse:
+      type: object
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Participant"
+        total:
+          type: integer
+      required:
+        - groupId
+        - groupName
+        - participants
+        - total
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message
